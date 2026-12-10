@@ -509,18 +509,20 @@ async function main() {
   setInterval(() => alertTick().catch(console.error), 15e3).unref();
 
   // A zone's status only changes when 2 different people agree (each person's latest vote counts).
+  // An admin's vote (ADMIN_EMAILS) counts as enough on its own.
   app.get('/api/parking', auth, h(async (req, res) => {
     const since = now() - LIMITS.spotReportHours * 3600e3;
-    const rows = await db.all('SELECT user_id, zone, status, created_at FROM spot_reports WHERE created_at > ? ORDER BY created_at DESC', since);
+    const rows = await db.all('SELECT r.user_id, r.zone, r.status, r.created_at, u.email FROM spot_reports r JOIN users u ON u.id = r.user_id WHERE r.created_at > ? ORDER BY r.created_at DESC', since);
     const status = {}, pending = {}, mine = {};
     for (const z of zones) {
       const seen = new Set(), votes = [];
       for (const r of rows) if (r.zone === z.id && !seen.has(r.user_id)) { seen.add(r.user_id); votes.push(r); }
       const count = { free: 0, full: 0 };
       for (const v of votes) { // newest first: the first answer that reaches 2 people is the confirmed one
-        count[v.status]++;
+        count[v.status] += ADMIN_EMAILS.includes(v.email) ? LIMITS.spotVotesNeeded : 1;
         if (count[v.status] >= LIMITS.spotVotesNeeded) {
-          status[z.id] = { status: v.status, at: votes.find((x) => x.status === v.status).created_at, votes: votes.filter((x) => x.status === v.status).length };
+          status[z.id] = { status: v.status, at: votes.find((x) => x.status === v.status).created_at, votes: votes.filter((x) => x.status === v.status).length,
+            admin: votes.some((x) => x.status === v.status && ADMIN_EMAILS.includes(x.email)) };
           break;
         }
       }

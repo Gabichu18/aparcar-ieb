@@ -389,7 +389,7 @@ function renderParkingStatus() {
     const r = status[z.id], p = pending[z.id];
     const pill = r ? STATUS_PILL[r.status] : '<span class="pill">Sin confirmar</span>';
     return `<div class="item"><div class="head"><span><b>${i + 1}. ${esc(z.name)}</b></span>${pill}</div>
-      ${r ? `<div class="meta">Confirmado por ${r.votes} personas · ${ago(r.at)}</div>` : ''}
+      ${r ? `<div class="meta">${r.admin && r.votes === 1 ? 'Confirmado por el administrador' : `Confirmado por ${r.votes} ${r.votes === 1 ? 'persona' : 'personas'}`} · ${ago(r.at)}</div>` : ''}
       ${p ? `<div class="vote-pending">🕐 ${p.votes} ${p.votes === 1 ? 'persona dice' : 'personas dicen'} «${STATUS_WORD[p.status]}» · falta${p.needed === 1 ? '' : 'n'} ${p.needed} más para confirmar</div>` : ''}
       ${!r && !p ? '<div class="meta">Nadie ha dicho nada todavía</div>' : ''}</div>`;
   }).join('');
